@@ -98,9 +98,12 @@ Thanks to "jojo" for sending me a real 286 :).
 
 AI
 --
-Some of the latest changes were made after "AI age" started. I used AI to port ModMaster XT to C, and also the same way people (like me) used any forum (like stack overflow) or any sample book: to ask for samples like "I want a sample using this DOS/bios function" or "how does VGA work?", that's all. 
+AI generated these parts: 
+ - Port ModMaster XT to C.
+ - Add a simple MOD player/parser.
+ - Create the basis of asset conversion.
 
-AI can be just a tool, a partner, or even a person the future, but if you want to create a game, you wouldn't ask someone else to do it for you... would you?.
+I use the AI generated stuff as samples and then I write the final code myself.
 
 -----
 -----
