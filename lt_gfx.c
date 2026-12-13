@@ -237,7 +237,7 @@ void LT_ClearScreen(){
 	asm mov	dx,0x03CE	  //Set mask register
 	asm mov ax,0xFF08
 	asm out	dx,ax
-	LT_memset(VGA,0x00,(352>>2)*240);
+	LT_memset(VGA,0x00,0xFFFF);
 }
 
 //So I had to add a "double buffer" just to update the sprites without flicker
@@ -1656,6 +1656,230 @@ void LT_Screen_Shake(byte mode){
 			p++;
 		}
 	}
+}
+
+
+//VIDEO
+// apply one plane stream to vram (plane already selected by map mask).
+// returns pointer just past the plane stream, or NULL on error.
+unsigned char far *decode_video_plane(unsigned char *src){
+	// CMD_LIT  0x00
+	// CMD_RUN  0x40
+	// CMD_SKIP 0x80
+	// CMD_LONG 0xC0
+	unsigned char far *new_src = 0;
+	unsigned char far *src_far = src;
+	unsigned short dst_offset = pageflip[gfx_draw_page & 1]*40;
+	dst_offset+=(20*40); // center 320x200 image
+
+	asm {
+		push ds; push di; push si
+		//cld
+		mov ax,0xA000; mov es,ax
+		mov di,dst_offset
+		lds si,dword ptr src_far
+		xor cx,cx                       // ch stays 0 from here on
+	}
+
+	// command
+	asm lodsb;
+	asm cmp al,0x40; asm jb _lit; asm cmp al,0x80; asm jb _run; asm cmp al,0xC0; asm jb _skip;
+	asm jmp _skip_long
+
+	// 00nnnnnn: n+1 literal bytes
+	_lit:
+	asm mov cl,al
+	asm inc cl; asm shr cl,1; asm rep movsw     // words, carry = odd byte
+	asm jnc _next0; asm movsb;                   // odd if any
+
+	_next0: // next command
+	asm lodsb;
+	asm cmp al,0x40; asm jb _lit; asm cmp al,0x80; asm jb _run; asm cmp al,0xC0; asm jb _skip;
+	asm jmp _skip_long
+
+	// 01nnnnnn: repeat next byte n+1 times
+	_run:
+	asm mov cl,al; asm sub cl,0x3F              // n = (c & 0x3F) + 1
+	asm lodsb; asm mov ah,al; asm shr cl,1; asm rep stosw  // value in both halves for stosw
+	asm jnc _next1; asm stosb                    // odd if any
+
+	_next1: // next command
+	asm lodsb;
+	asm cmp al,0x40; asm jb _lit; asm cmp al,0x80; asm jb _run; asm cmp al,0xC0; asm jb _skip;
+	asm jmp _skip_long
+
+	// 10nnnnnn: leave n+1 bytes unchanged
+	_skip:
+	asm sub al,0x7F                     // n = 1..64
+	asm cbw
+	asm add di,ax
+
+	_next2: // next command
+	asm lodsb;
+	asm cmp al,0x40; asm jb _lit; asm cmp al,0x80; asm jb _run; asm cmp al,0xC0; asm jb _skip;
+	asm jmp _skip_long
+
+	// 11nnnnnn: end, or skip n*64
+	_skip_long:
+	asm cmp al,0xC0; asm je _return
+	asm mov ah,al; asm and ah,0x3F; asm xor al,al; asm shr ax,2 // (c & 0x3F) << 6
+	asm add di,ax
+
+	_next3: // next command
+	asm lodsb;
+	asm cmp al,0x40; asm jb _lit; asm cmp al,0x80; asm jb _run; asm cmp al,0xC0; asm jb _skip;
+	asm jmp _skip_long
+
+	_return:
+	asm mov word ptr new_src,si
+	asm mov word ptr new_src+2,ds
+	asm pop si; asm pop di; asm pop ds
+
+	return new_src;
+}
+
+void delete_frame(){
+	unsigned short dst_offset = pageflip[ gfx_draw_page&1   ]*40;
+	unsigned short src_offset = pageflip[(gfx_draw_page+1)&1]*40;
+	dst_offset+=(20*40); // center 320x200 image
+	src_offset+=(20*40); // center 320x200 image
+	asm{
+		push ds;push di;push si;
+
+		mov dx,0x03C4; mov ax,0x0F02; out dx,ax;
+		mov dx,0x03CE;
+		mov ax,0x0001; out dx,ax;
+		mov ax,0x0003; out dx,ax;
+		mov ax,0x0005; out dx,ax;
+		mov ax,0xFF08; out dx,ax;
+
+		mov ax,0xA000; mov es,ax; mov di,dst_offset;
+		mov	ds,ax; mov si,src_offset;
+
+		mov cx,20*200; mov ax,0;
+
+		rep stosw;
+
+		pop si; pop di; pop ds;
+	}
+}
+
+void copy_frame(){
+	unsigned short dst_offset = pageflip[ gfx_draw_page&1   ]*40;
+	unsigned short src_offset = pageflip[(gfx_draw_page+1)&1]*40;
+	dst_offset+=(20*40); // center 320x200 image
+	src_offset+=(20*40); // center 320x200 image
+
+	asm{
+		push ds;push di;push si;
+
+		mov dx,0x03C4; mov ax,0x0F02; out dx,ax;
+		mov dx,0x03CE;
+		mov ax,0x0205; out dx,ax;
+		mov ax,0x0008; out dx,ax;
+
+		mov ax,0xA000; mov es,ax; mov di,dst_offset;
+		mov	ds,ax; mov si,src_offset;
+
+		mov cx,40*200;
+
+		rep movsb;
+
+		mov dx,0x03CE;
+		mov ax,0x0001; out dx,ax;
+		mov ax,0x0003; out dx,ax;
+		mov ax,0x0005; out dx,ax;
+		mov ax,0xFF08; out dx,ax;
+
+		pop si; pop di; pop ds;
+	}
+}
+
+void LT_PlayVideo(char *video, int loop){
+	word f;
+	unsigned char hdr[10], fh[3];
+	unsigned char *src;
+	unsigned frames, fr, len, prev_delay;
+	int plane = 0; int done = 0;
+	unsigned short page;
+	unsigned char attr[17] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0};
+	unsigned char *at = attr;
+	int i;
+
+	LT_Start_Loading();
+
+	LT_Filename = video;
+	f = LT_fopen(video,0);
+	if(!f) LT_Error("Can't find$",video);
+
+	// header: magic, size, frame count
+	LT_fread(f,10,hdr);
+	if ( hdr[0] != 'P' || hdr[1] != 'L' || hdr[2] != 'V' || hdr[3] != '2') LT_Error("Worng video format$",video);
+	if ((hdr[4] | (hdr[5] << 8)) != 320) LT_Error("Worng video format$",video);
+	if ( (hdr[6] | (hdr[7] << 8)) != 200  && (hdr[6] | (hdr[7] << 8)) != 100) LT_Error("Worng video format$",video);
+
+	frames = hdr[8] | (hdr[9] << 8);
+	if (frames == 0) LT_Error("Worng video format$",video);
+
+	//Performance mode 320x100
+	if ((hdr[6] | (hdr[7] << 8)) == 100) {
+		outport(0x03D4, 0x0309); // Repeat scanline 4 times
+	}
+
+	outport(0x03D4, 0x1413); // OFFSET: vram width = 40 bytes
+	Clearkb();
+
+	//reorganize palette entries
+	asm mov ax,0x1002; asm les dx,at; asm int 0x10;
+
+
+	LT_End_Loading();
+
+	while (!done) {
+		// first frame is a delta against a blank screen, so clear all planes
+		LT_fseek(f, 10L, SEEK_SET);
+
+		for (fr = 0; fr < frames; fr++) {
+			// read the next frame from disk
+			LT_fread(f, 3, fh); LT_fread(f, 48, LT_tileset_palette);
+			len = fh[0] | (fh[1] << 8);
+			if (len > 32000) LT_Error("Corrupt frame data$",video);
+			LT_fread(f, len, LT_sprite_data);
+
+			src = LT_sprite_data;
+			if (fr == 0) delete_frame();//clean buffer
+			else copy_frame();//copy last frame to drawing page. frames are cumulative
+			if (!loop && fr == frames-1) {done = 1;break;}
+
+			//Draw frame
+			for (plane = 0; plane < 4; plane++) {
+				outport(0x3C4, ((1 << plane) << 8) | 0x02);   // map mask = plane p
+				src = decode_video_plane(src);
+				if (!src) ;//quit("Corrupt plane data");
+				// Wait for start of vsync
+				while (inportb(0x3DA) & 8);
+				while (!(inportb(0x3DA) & 8));
+			}
+
+			page = pageflip[gfx_draw_page&1]*40;
+			outport(0x3D4, (page & 0xFF00) | 0x0C);
+			outport(0x3D4, (page << 8)     | 0x0D);
+			// Wait for start of vsync
+			while (inportb(0x3DA) & 8);
+			//Set DAC palette
+			outportb(0x3C8, 0); for (i = 0; i < 48; i++) outportb(0x3C9, LT_tileset_palette[i]);
+			// wait for end of vsync
+			while (!(inportb(0x3DA) & 8));
+
+			gfx_draw_page++;
+			if (LT_Keys[LT_ESC]) {done = 1;break;}
+		}
+	}
+	LT_fclose(f);
+	LT_Fade_out();
+
+	outport(0x03D4, 0x0109); // Repeat scanline twice
+	outport(0x03D4, 0x1913); // OFFSET: vram width = 50 bytes
 }
 
 

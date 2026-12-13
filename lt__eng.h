@@ -189,6 +189,9 @@ void LT_Reset_Sprite_Stack();
 void LT_Unload_Sprites();
 void LT_scroll_follow(int sprite_number);
 
+//VIDEO
+void LT_PlayVideo(char *video, int loop);
+
 //MODMASTER
 
 //ADLIB

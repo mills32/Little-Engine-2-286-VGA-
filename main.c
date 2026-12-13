@@ -167,10 +167,9 @@ void Run_Adventure();
 void main(){
 
 	//Allways the first, loads setup and initializes engine
-	LT_Setup();	
+	LT_Setup();
 	//If you want a logo
 	LT_Logo("ASSETS/IMAGE.DAT","logo.bmp");
-
 	//That's it, let's play
 	LT_MODE = 0;
 	game = 0;
@@ -183,6 +182,7 @@ void main(){
 			case 2: Run_Platform(); break;
 			case 3: Load_Adventure(); game = 4; break;
 			case 4: Run_Adventure(); break;
+			case 5: LT_PlayVideo("ASSETS/VIDEO/WARNER0.PLV",1); game = 0; break;
 		} 
 	}
 	LT_ExitDOS();
@@ -241,7 +241,7 @@ void Display_Intro(){
 			sprite[0].pos_y-=16;
 			key_timmer = 32;
 		}
-		if (LT_Keys[LT_DOWN] && menu_option < 2  && !key_timmer) {
+		if (LT_Keys[LT_DOWN] && menu_option < 3  && !key_timmer) {
 			if (LT_SFX_MODE == 0) LT_Play_PC_Speaker_SFX(Speaker_Menu);
 			if (LT_SFX_MODE == 1) LT_Play_AdLib_SFX(Adlib_Select_Sound,8,2,2);
 			menu_option++;
@@ -250,9 +250,11 @@ void Display_Intro(){
 		}
 		
 		if (LT_Keys[LT_ACTION]) {
-			if (menu_option == 0){Scene = 2;game = 1;}
-			if (menu_option == 1){Scene = 2;game = 3;}
-			if (menu_option == 2){Scene = 2;game = 255; running = 0;}
+			if (menu_option == 0){Scene = 2; game = 1;}
+			if (menu_option == 1){Scene = 2; game = 3;}
+			if (menu_option == 2){Scene = 2; game = 5;}
+			if (menu_option == 3){Scene = 2; game = 255; running = 0;}
+
 		}
 		if (LT_Keys[LT_ESC]) {Scene = 2;game = 255; running = 0;}
 
