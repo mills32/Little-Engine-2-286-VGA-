@@ -212,9 +212,12 @@ int main(int argc, char **argv) {
 				int i = 0;
 				int tilecount = 0;
 				int namepos = 0;
+				int mapw = 0; int maph = 0;
+				int maptw = 0; int mapth = 0;
+				uint16_t *b_start;
 				int type = 0;
 				int index = 0;
-				char line[128];
+				char line[256];
 				unsigned char start_map_data = 0;
 				unsigned char *name = (unsigned char*)argv[arg];
 				filesize = 0;
@@ -233,7 +236,8 @@ int main(int argc, char **argv) {
 				file = fopen((const char*)name,"rb");
 				if (!file) {printf("\nCan't find %s\n",name); return 0;}
 				switch (type){
-					case 0:
+					case 0: continue;
+					break;
 					case 1://BMP
 						Read_BMP_Header(file);
 						//Animation
@@ -638,8 +642,21 @@ int main(int argc, char **argv) {
 					break;
 					case 2://store tmx maps more efficiently
 						while(!start_map_data){	//read lines 
-							memset(line, 0, 64);
-							fgets(line, 64, file);
+							memset(line, 0, 256);
+							fgets(line, 256, file);
+							//Get map line: "<map version=....width="512" height="36" tilewidth="16" tileheight="16"
+							if (line[0] == '<' && line[1] == 'm') {
+								int n = sscanf(line,
+											   "<map version=\"%*[^\"]\" tiledversion=\"%*[^\"]\" orientation=\"%*[^\"]\" "
+											   "renderorder=\"%*[^\"]\" compressionlevel=\"%*d\" "
+											   "width=\"%d\" height=\"%d\" tilewidth=\"%d\" tileheight=\"%d\"",
+												&mapw, &maph, &maptw, &mapth);
+								if (n != 4) { printf("Not a tiled 1.1 map"); return 0; }
+								if (mapw  > 512) { printf("Map > 512 w");      return 0; }
+								if (maph  >  36) { printf("Map > 36 h");       return 0; }
+								if (maptw != 16) { printf("Map tile != 16 w"); return 0; }
+								if (mapth != 16) { printf("Map tile != 16 h"); return 0; }
+							}
 							// <tileset firstgid="number" name... two lines like this
 							// last one is first collision tile index, we will subtract it
 							if((line[1] == '<')&&(line[2] == 't')) {
@@ -651,9 +668,13 @@ int main(int argc, char **argv) {
 						}
 						start_map_data = 0;
 						filesize = 0;
-						//fseek(file, 0, SEEK_SET);
+						buffer[filesize] = 36;
+						filesize++;
+						b_start = (uint16_t*) &buffer[filesize];
+						b_start[0] = mapw; b_start[1] = maph;
+						filesize+=4;
 						//read map in bytes
-						for (index = 0; index < 512*36; index++){
+						for (index = 0; index < mapw*maph; index++){
 							int tile = 0;
 							uint16_t *buf = (uint16_t*) &buffer[filesize];
 							fscanf(file, "%d,",&tile); if (tile) tile--; // base 0
@@ -668,7 +689,7 @@ int main(int argc, char **argv) {
 							if((line[2] == '<')&&(line[3] == 'd')) start_map_data = 1;//<data encoding="csv">
 						}
 						//read bkg map in bytes
-						for (index = 0; index < 512*36; index++){
+						for (index = 0; index < mapw*maph; index++){
 							int tile = 0;
 							fscanf(file, "%d,",&tile);
 							tile-=tilecount; //subtract, leave base 1, collision 0 not used
@@ -699,11 +720,15 @@ int main(int argc, char **argv) {
 					int i = 0;
 					int tilecount = 0;
 					int namepos = 0;
+					int mapw = 0; int maph = 0;
+					int maptw = 0; int mapth = 0;
+					uint16_t *b_start;
 					int type = 0;
 					int index = 0;
-					char line[128];
+					char line[256];
 					unsigned char start_map_data = 0;
 					unsigned char *name = (unsigned char*)direntry->d_name;
+					filesize = 0;          //
 					//if dropped file (windows) remove path
 					for (i = 0; i < strlen((const char*)name);i++){
 						if (name[i] == 0x5C) namepos = i+1;
@@ -719,7 +744,8 @@ int main(int argc, char **argv) {
 					file = fopen((const char*)name,"rb");
 					if (!file) {printf("\nCan't find %s\n",name); return 0;}
 					switch (type){
-						case 0:
+						case 0: continue;
+						break;
 						case 1://BMP
 							Read_BMP_Header(file);
 							//Animation
@@ -1124,8 +1150,21 @@ int main(int argc, char **argv) {
 								break;
 							case 2://store tmx maps more efficiently
 								while(!start_map_data){	//read lines
-									memset(line, 0, 64);
-									fgets(line, 64, file);
+									memset(line, 0, 256);
+									fgets(line, 256, file);
+									//Get map line: "<map version=....width="512" height="36" tilewidth="16" tileheight="16"
+									if (line[0] == '<' && line[1] == 'm') {
+										int n = sscanf(line,
+													   "<map version=\"%*[^\"]\" tiledversion=\"%*[^\"]\" orientation=\"%*[^\"]\" "
+													   "renderorder=\"%*[^\"]\" compressionlevel=\"%*d\" "
+													   "width=\"%d\" height=\"%d\" tilewidth=\"%d\" tileheight=\"%d\"",
+														&mapw, &maph, &maptw, &mapth);
+										if (n != 4) { printf("Not a tiled 1.1 map"); return 0; }
+										if (mapw  > 512) { printf("Map > 512 w");      return 0; }
+										if (maph  >  36) { printf("Map > 36 h");       return 0; }
+										if (maptw != 16) { printf("Map tile != 16 w"); return 0; }
+										if (mapth != 16) { printf("Map tile != 16 h"); return 0; }
+									}
 									// <tileset firstgid="number" name... two lines like this
 									// last one is first collision tile index, we will subtract it
 									if((line[1] == '<')&&(line[2] == 't')) {
@@ -1137,9 +1176,13 @@ int main(int argc, char **argv) {
 								}
 								start_map_data = 0;
 								filesize = 0;
-								//fseek(file, 0, SEEK_SET);
+								buffer[filesize] = 36;
+								filesize++;
+								b_start = (uint16_t*) &buffer[filesize];
+								b_start[0] = mapw; b_start[1] = maph;
+								filesize+=4;
 								//read map in bytes
-								for (index = 0; index < 512*36; index++){
+								for (index = 0; index < mapw*maph; index++){
 									int tile = 0;
 									uint16_t *buf = (uint16_t*) &buffer[filesize];
 									fscanf(file, "%d,",&tile); if (tile) tile--; // base 0
@@ -1154,7 +1197,7 @@ int main(int argc, char **argv) {
 									if((line[2] == '<')&&(line[3] == 'd')) start_map_data = 1;//<data encoding="csv">
 								}
 								//read bkg map in bytes
-								for (index = 0; index < 512*36; index++){
+								for (index = 0; index < mapw*maph; index++){
 									int tile = 0;
 									fscanf(file, "%d,",&tile);
 									tile-=tilecount; //subtract, leave base 1, collision 0 not used
