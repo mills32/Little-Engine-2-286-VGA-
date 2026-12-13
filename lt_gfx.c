@@ -1159,18 +1159,34 @@ void LT_Load_Tiles(char *file,char* dat_string){
 
 
 //Load plain map array
-void LT_Load_Map(char *file, char* dat_string){ 
+void LT_Load_Map(char *file, char* dat_string){
+	unsigned char type = 0;
+	int i;
+	unsigned char *data = (unsigned char*) LT_map_data;
+	unsigned char *datac = (unsigned char*) LT_map_collision;
 	word f = LT_fopen(file,0);
 	if(!f) LT_Error("Can't find$",file);
+
+	LT_memset(LT_map_data,0,0xC000);
+	LT_memset(LT_map_collision,0,0x4800);
+
 	DAT_Seek2(f,dat_string);
 	//read file
-	LT_map_width = 512;
-	LT_map_height = 36;
-	LT_map_ntiles = 512*36;
+	LT_fread(f,1,&type);
+	if(type != 36) LT_Error("Not a map$",file);
+	LT_fread(f,2,&LT_map_width);
+	LT_fread(f,2,&LT_map_height);
+	LT_map_ntiles = LT_map_width*LT_map_height;
 	//read actual tile addresses, to avoid calculations
-	LT_fread(f,LT_map_ntiles*2,LT_map_data);
+	for (i = 0; i < LT_map_height; i++){
+		LT_fread(f,LT_map_width*2,data);
+		data+=1024;
+	}
 	//read collision array
-	LT_fread(f,LT_map_ntiles,LT_map_collision);
+	for (i = 0; i < LT_map_height; i++){
+		LT_fread(f,LT_map_width,datac);
+		datac+=512;
+	}
 	LT_fclose(f);
 	//copy first chunk of map again at the end, this way we can use 3 update columns 24 tiles each
 	// 512*36 = 0x4800 (words); 512*12 = 0x3000 (bytes)
@@ -1530,7 +1546,7 @@ void LT_Spawm_Sprites( unsigned short x, unsigned short map_offset){
 					}
 				}
 			}
-			p += LT_map_width;
+			p += 512;
 			pos_id += 512;                       // replaces (i<<9) shift every iteration
 		}
 	}
