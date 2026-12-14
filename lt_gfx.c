@@ -154,7 +154,6 @@ void _memcpy(void *dest, void *src, word number){
 	asm pop di;asm pop es;asm pop si;asm pop ds;
 }
 
-
 void Check_Graphics_Card(){
 	byte reg = 0;
 	asm mov ax,0x1A00
@@ -195,7 +194,6 @@ void Check_Graphics_Card(){
 	
 	Clearkb();
 }
-
 
 void LT_VGA_Enable_4Planes(){
 	word planes = 0x0F02;
@@ -1896,6 +1894,7 @@ void LT_PlayVideo(char *video, int loop){
 
 	outport(0x03D4, 0x0109); // Repeat scanline twice
 	outport(0x03D4, 0x1913); // OFFSET: vram width = 50 bytes
+	gfx_draw_page = 1;
 }
 
 
