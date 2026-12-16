@@ -1059,7 +1059,7 @@ void LT_Draw_Animation(int slot, unsigned short x, unsigned short y, unsigned ch
 	if (LT2_Anim128_Speed[slot] == speed) {
 		LT2_Anim128_Speed[slot] = 0;
 		LT2_Anim128_Frame[slot]++;
-		if (LT2_Anim128_Frame[slot] > nframes) LT2_Anim128_Frame[slot] = 0;
+		if (LT2_Anim128_Frame[slot] > nframes-1) LT2_Anim128_Frame[slot] = 0;
 	}
 
 	asm{
