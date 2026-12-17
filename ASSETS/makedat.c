@@ -324,7 +324,7 @@ int main(int argc, char **argv) {
 							}
 						}
 						//tiles
-						else if (width == 256 && height == 208) {
+						else if (width == 256 && height <= 208 && height%32 && !(height%16)) {
 							plane_size = width/8*height;
 							fseek(file,(width>>1)*(height-1), SEEK_CUR);//start of BMP pixels
 							start_image_data = ftell(file);
@@ -369,7 +369,7 @@ int main(int argc, char **argv) {
 							}
 						}
 						//sprite 32x32
-						else if (width == 256 && height != 208) {
+						else if (width == 256 && height <= 128 && !(height%32)) {
 							uint8_t key = 0;
 							int16_t jump_back = 0;
 							int check_palette = 0;
@@ -832,7 +832,7 @@ int main(int argc, char **argv) {
 								}
 							}
 							//tiles
-							else if (width == 256 && height == 208) {
+							else if (width == 256 && height <= 208 && height%32 && !(height%16)) {
 								plane_size = width/8*height;
 								fseek(file,(width>>1)*(height-1), SEEK_CUR);//start of BMP pixels
 								start_image_data = ftell(file);
@@ -877,7 +877,7 @@ int main(int argc, char **argv) {
 								}
 							}
 							//sprite 32x32
-							else if (width == 256 && height != 208) {
+							else if (width == 256 && height <= 128 && !(height%32)) {
 								uint8_t key = 0;
 								int16_t jump_back = 0;
 								int check_palette = 0;
