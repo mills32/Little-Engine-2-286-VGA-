@@ -1126,7 +1126,7 @@ void LT_Load_Tiles(char *file,char* dat_string){
 
 	if(type != 18) LT_Error("Not tileset  $",dat_string);
 	if(width != 256) LT_Error("Not tileset  $",dat_string);
-	if(height != 208) LT_Error("Not tileset  $",dat_string);
+	if(!(height&0x10)) LT_Error("Not tileset  $",dat_string);
 
 	LT_fread(f,3*24,LT_tileset_palette);
 	asm cli;
@@ -1134,7 +1134,7 @@ void LT_Load_Tiles(char *file,char* dat_string){
 	//Read image to vram
 	for (plane = 0;plane < 4; plane++){
 		VGA_index = TILE_VRAM;
-		for (x = 0;x < 52; x++){//52x4 = 208
+		for (x = 0;x < height>>2; x++){
 			//fread interferes with writte settings
 			LT_fread(f,128,rowbuf);//32x4 (4 tiles)
 			//reset every line copied, it is not slow at all, and we save a lot of ram
