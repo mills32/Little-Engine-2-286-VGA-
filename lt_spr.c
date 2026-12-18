@@ -273,6 +273,8 @@ void LT_Load_Sprite(char *file, char *dat_string, int sprite_number, byte *anima
 	s->ai_stack = 0;
 
 	if (type == 15) s->mode = 3;//64x64, no restoring background
+
+	LT_fclose(f); //was missing, caused file handling errors
 }
 
 void LT_Clone_Sprite(int sprite_number_c,int sprite_number){
