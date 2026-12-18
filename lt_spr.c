@@ -274,7 +274,7 @@ void LT_Load_Sprite(char *file, char *dat_string, int sprite_number, byte *anima
 
 	if (type == 15) s->mode = 3;//64x64, no restoring background
 
-	LT_fclose(f); //was missing, caused file handling errors
+	LT_fclose(f);
 }
 
 void LT_Clone_Sprite(int sprite_number_c,int sprite_number){
@@ -1090,7 +1090,18 @@ void LT_move_player(int sprite_number){
 	}
 }
 
-	
+void LT_Sprite_Motion(byte spr, byte follow, char *motion){
+	int i = (motion[0] << 1) + 1;
+	int p = 0;
+	int f = 0;
+	if (follow) f = spr;
+	for(p = 1;p!=i;p+=2){
+		sprite[spr].pos_x+=motion[p  ];
+		sprite[spr].pos_y+=motion[p+1];
+		LT_Update(f,spr);
+	}
+}
+
 void LT_Update_AI_Sprites(){
 	int i = 0;
 	int motion = 0;

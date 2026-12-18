@@ -130,7 +130,7 @@ extern SPRITE far *sprite;
 void LT_Adlib_Detect();
 void LT_Check_CPU();
 void LT_Setup();
-void LT_Logo(char *file, char *dat_string);
+void LT_Logo(char *file, char *dat_string, int seconds);
 void LT_Start_Loading();
 void LT_End_Loading();
 void LT_Read_Joystick();
@@ -183,7 +183,7 @@ void LT_Set_Sprite_Plane(byte planes);
 
 void LT_Set_AI_Sprites(byte mode_0, byte mode_1);
 void LT_move_player(int sprite_number);
-//LT_Sprite_State LT_Bounce_Ball(int sprite_number);
+void LT_Sprite_Motion(byte spr, byte follow, char *motion);
 int LT_Player_Col_Enemy();
 void LT_Reset_Sprite_Stack();
 void LT_Unload_Sprites();

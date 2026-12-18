@@ -622,7 +622,7 @@ void LT_Init(){
 	//LT_sprite_data2  = (byte far *) MK_FP(data_seg + RAM,data_off);RAM+=0x1000;//64KB
 	sprite_id_table  = (byte far *) MK_FP(data_seg + RAM,data_off);RAM+=0x0480;
 	sprite = (SPRITE far *) MK_FP(data_seg + RAM,data_off);RAM+=0x4E1;//22 *350 sprite structs
-	LT_map_collision = (byte far *) MK_FP(data_seg + RAM,data_off);RAM+=0x0480;
+	LT_map_collision = (byte far *) MK_FP(data_seg + RAM,data_off);RAM+=0x0480; //512x36
 	LT_map_data = (word far *) MK_FP(data_seg + RAM,data_off);RAM+=0x0C00;//512x36 + 512x12; (x2)
 	//music
 	if (LT_MUSIC_MODE > 0)	{LT_music_sdata = (byte far *) MK_FP(data_seg + RAM,data_off);RAM+=0x1000;}//64KB
@@ -641,27 +641,17 @@ void LT_Init(){
 }
 
 
-byte Game_Boy_Adlib[11] = {0xC4,0x1A,0x06,0x8E,0xA6,0xE8,0xF0,0xA0,0x00,0x00,0x02};
-byte GameBoy_Sound[24] = {72,72,72,72,72,84,84,84,84,84,84,84,84,84,84,84,84,84,84,84,84,84,84,84};
 byte loading_logo = 0;
-void LT_Logo(char *file, char *dat_string){
+void LT_Logo(char *file, char *dat_string, int seconds){
 	loading_logo = 1;
-	LT_PC_Speaker_Size = 24;
 	//LT_Fade_out();
 	LT_Load_Image(file,dat_string);
-	LT_sleep(2);
+	LT_sleep(1);
 	LT_WaitVsync();
 	LT_Fade_in();
-	if (!LT_SFX_MODE) LT_Play_PC_Speaker_SFX(GameBoy_Sound);
-	if (LT_SFX_MODE) {
-		int i =8;
-		LT_Play_AdLib_SFX(Game_Boy_Adlib,0,3,7);//first note
-		while (i){LT_vsync();i--;}
-		LT_Play_AdLib_SFX(Game_Boy_Adlib,0,4,7);//second note
-	}
-	LT_sleep(4);
+	LT_sleep(seconds);
 	LT_Fade_out();
-	LT_PC_Speaker_Size = 16;
+	LT_sleep(1);
 	Clearkb();
 }
 
