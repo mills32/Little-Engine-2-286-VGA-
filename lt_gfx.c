@@ -591,8 +591,8 @@ void LT_Update(int sprite_follow, int sprite){
 
 
 void LT_Wait(byte seconds){
-	seconds*=60;
-	while (seconds){seconds--;LT_Update(0,0);}
+	unsigned short s = (unsigned short)seconds*60;
+	while (s){s--;LT_Update(0,0);}
 }
 
 // load_8x8 fonts to VRAM (64 characters)

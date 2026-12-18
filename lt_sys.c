@@ -362,8 +362,8 @@ void LT_setvect(byte intr, void interrupt (far *func)()){
 }
 
 void LT_sleep(byte seconds){
-	seconds*=60;
-	while (seconds){seconds--;PC_Speaker_SFX_Player();LT_vsync();}
+	unsigned short s = (unsigned short)seconds*60;
+	while (s){s--;PC_Speaker_SFX_Player();LT_vsync();}
 }
 
 
